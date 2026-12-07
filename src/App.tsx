@@ -30,6 +30,15 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 
+type Business = {
+  id: string
+  business_name: string
+  business_type: string
+  currency: string
+  created_by: string
+  created_at: string
+}
+
 const weeklyData = [
   { day: 'Mon', income: 5200, expenses: 2100 },
   { day: 'Tue', income: 6800, expenses: 3200 },
@@ -68,7 +77,7 @@ function App() {
   const [businessType, setBusinessType] = useState('Retail')
   const [businessError, setBusinessError] = useState('')
   const [businessLoading, setBusinessLoading] = useState(false)
-  const [business, setBusiness] = useState<any>(null)
+  const [business, setBusiness] = useState<Business | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
