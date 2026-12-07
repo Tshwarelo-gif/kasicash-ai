@@ -78,21 +78,136 @@ function App() {
   const [businessError, setBusinessError] = useState('')
   const [businessLoading, setBusinessLoading] = useState(false)
   const [business, setBusiness] = useState<Business | null>(null)
+  const [businessFetchLoading, setBusinessFetchLoading] = useState(true)
 
+  
+  // 1. Authentication session listener
   useEffect(() => {
+    let isMounted = true
+
     supabase.auth.getSession().then(({ data }) => {
+      if (!isMounted) return
       setSession(data.session)
       setLoading(false)
     })
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((_event, session) => {
-        setSession(session)
-        setLoading(false)
-      })
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      setLoading(false)
+    })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
   }, [])
+
+  // 2. Load the logged-in user's business
+  useEffect(() => {
+    const loadBusiness = async () => {
+      if (!session?.user.id) {
+        setBusiness(null)
+        setBusinessFetchLoading(false)
+        return
+      }
+
+      setBusinessFetchLoading(true)
+
+      const { data: membership, error: membershipError } = await supabase
+        .from('business_members')
+        .select('business_id')
+        .eq('user_id', session.user.id)
+        .limit(1)
+        .maybeSingle()
+
+      if (membershipError) {
+        setBusinessError(membershipError.message)
+        setBusiness(null)
+        setBusinessFetchLoading(false)
+        return
+      }
+
+      if (!membership) {
+        setBusiness(null)
+        setBusinessFetchLoading(false)
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('businesses')
+        .select('*')
+        .eq('id', membership.business_id)
+        .maybeSingle()
+
+      if (error) {
+        setBusinessError(error.message)
+        setBusiness(null)
+      } else {
+        setBusiness(data)
+        setBusinessError('')
+      }
+
+      setBusinessFetchLoading(false)
+    }
+
+    loadBusiness()
+  }, [session])
+ 
+
+
+    useEffect(() => {
+  const loadBusiness = async () => {
+    if (!session?.user.id) {
+      setBusiness(null)
+      setBusinessFetchLoading(false)
+      return
+    }
+
+    setBusinessFetchLoading(true)
+
+    const { data: membership, error: membershipError } = await supabase
+      .from('business_members')
+      .select('business_id')
+      .eq('user_id', session.user.id)
+      .limit(1)
+      .maybeSingle()
+
+    if (membershipError) {
+      setBusinessError(membershipError.message)
+      setBusiness(null)
+      setBusinessFetchLoading(false)
+      return
+    }
+
+    if (!membership) {
+      setBusiness(null)
+      setBusinessFetchLoading(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('*')
+      .eq('id', membership.business_id)
+      .maybeSingle()
+
+    if (error) {
+      setBusinessError(error.message)
+      setBusiness(null)
+    } else {
+      setBusiness(data)
+      setBusinessError('')
+    }
+
+    setBusinessFetchLoading(false)
+  }
+
+  loadBusiness()
+}, [session])
+
+
 
   const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -330,7 +445,12 @@ function App() {
 </button>
             </div>
           </header>
-{!business && (
+{businessFetchLoading && (
+  <div className="p-8 text-center text-gray-500">
+    Loading your business...
+  </div>
+)}
+{!businessFetchLoading && !business && (
   <div className="mx-auto max-w-xl p-6">
     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
       <h2 className="mb-2 text-2xl font-bold text-gray-900">
@@ -391,6 +511,7 @@ function App() {
     </div>
   </div>
 )}
+        {business && (
           <div className="mx-auto max-w-[1500px] space-y-7 p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -560,6 +681,7 @@ function App() {
               <p>Built for South African small businesses 🇿🇦</p>
             </footer>
           </div>
+        )}
         </main>
       </div>
     </div>
