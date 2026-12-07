@@ -39,6 +39,18 @@ type Business = {
   created_at: string
 }
 
+type Transaction = {
+  id: string
+  business_id: string
+  transaction_type: 'income' | 'expense'
+  category: string
+  description: string
+  amount: number
+  transaction_date: string
+  created_by: string
+  created_at: string
+}
+
 const weeklyData = [
   { day: 'Mon', income: 5200, expenses: 2100 },
   { day: 'Tue', income: 6800, expenses: 3200 },
@@ -49,12 +61,6 @@ const weeklyData = [
   { day: 'Sun', income: 6300, expenses: 2400 },
 ]
 
-const transactions = [
-  { name: 'Customer payment', category: 'Sales', date: '25 Nov 2026', amount: 4500, type: 'income' },
-  { name: 'Stock purchase', category: 'Inventory', date: '24 Nov 2026', amount: 1850, type: 'expense' },
-  { name: 'Hair services', category: 'Services', date: '24 Nov 2026', amount: 2800, type: 'income' },
-  { name: 'Electricity', category: 'Utilities', date: '23 Nov 2026', amount: 950, type: 'expense' },
-]
 
 const invoices = [
   { client: 'Mpho Trading', number: 'INV-0012', due: '28 Nov 2026', amount: 3200, status: 'Unpaid' },
@@ -78,6 +84,16 @@ function App() {
   const [businessError, setBusinessError] = useState('')
   const [businessLoading, setBusinessLoading] = useState(false)
   const [business, setBusiness] = useState<Business | null>(null)
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [showTransactionForm, setShowTransactionForm] = useState(false)
+  const [transactionType, setTransactionType] = useState<'income' | 'expense'>('income')
+  const [transactionDescription, setTransactionDescription] = useState('')
+  const [transactionCategory, setTransactionCategory] = useState('Sales')
+  const [transactionAmount, setTransactionAmount] = useState('')
+  const [transactionDate, setTransactionDate] = useState(
+  new Date().toISOString().split('T')[0])
+  const [transactionError, setTransactionError] = useState('')
+  const [transactionLoading, setTransactionLoading] = useState(false)
   const [businessFetchLoading, setBusinessFetchLoading] = useState(true)
 
   
@@ -154,60 +170,86 @@ function App() {
 
     loadBusiness()
   }, [session])
- 
 
-
-    useEffect(() => {
-  const loadBusiness = async () => {
-    if (!session?.user.id) {
-      setBusiness(null)
-      setBusinessFetchLoading(false)
-      return
-    }
-
-    setBusinessFetchLoading(true)
-
-    const { data: membership, error: membershipError } = await supabase
-      .from('business_members')
-      .select('business_id')
-      .eq('user_id', session.user.id)
-      .limit(1)
-      .maybeSingle()
-
-    if (membershipError) {
-      setBusinessError(membershipError.message)
-      setBusiness(null)
-      setBusinessFetchLoading(false)
-      return
-    }
-
-    if (!membership) {
-      setBusiness(null)
-      setBusinessFetchLoading(false)
+  
+// Load transactions belonging to the selected business
+useEffect(() => {
+  const loadTransactions = async () => {
+    if (!business?.id) {
+      setTransactions([])
       return
     }
 
     const { data, error } = await supabase
-      .from('businesses')
+      .from('transactions')
       .select('*')
-      .eq('id', membership.business_id)
-      .maybeSingle()
+      .eq('business_id', business.id)
+      .order('transaction_date', { ascending: false })
 
     if (error) {
-      setBusinessError(error.message)
-      setBusiness(null)
-    } else {
-      setBusiness(data)
-      setBusinessError('')
+      console.error('Error loading transactions:', error.message)
+      return
     }
 
-    setBusinessFetchLoading(false)
+    setTransactions(data || [])
   }
 
-  loadBusiness()
-}, [session])
+  loadTransactions()
+}, [business])
 
+  
+const handleAddTransaction = async (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault()
+  setTransactionError('')
 
+  if (!business?.id || !session?.user.id) {
+    setTransactionError('Please register a business before adding transactions.')
+    return
+  }
+
+  const amount = Number(transactionAmount)
+
+  if (!transactionDescription.trim() || !transactionCategory.trim()) {
+    setTransactionError('Please complete all transaction fields.')
+    return
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    setTransactionError('Please enter a valid amount greater than zero.')
+    return
+  }
+
+  setTransactionLoading(true)
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .insert({
+      business_id: business.id,
+      transaction_type: transactionType,
+      category: transactionCategory,
+      description: transactionDescription.trim(),
+      amount,
+      transaction_date: transactionDate,
+      created_by: session.user.id,
+    })
+    .select()
+    .single()
+
+  setTransactionLoading(false)
+
+  if (error) {
+    setTransactionError(error.message)
+    return
+  }
+
+  setTransactions((current) => [data, ...current])
+  setTransactionDescription('')
+  setTransactionCategory('Sales')
+  setTransactionAmount('')
+  setTransactionDate(new Date().toISOString().split('T')[0])
+  setTransactionType('income')
+  setShowTransactionForm(false)
+}
 
   const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -240,10 +282,29 @@ function App() {
     if (error) setAuthError(error.message)
     }
 
-    const handleCreateBusiness = async (event: FormEvent<HTMLFormElement>) => {
+   
+const handleCreateBusiness = async (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault()
   setBusinessError('')
+
+  if (!session?.user.id) {
+    setBusinessError('Your session has expired. Please sign in again.')
+    return
+  }
+
   setBusinessLoading(true)
+
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser()
+
+  console.log('Authenticated user:', session.user.id)
+  console.log('Supabase authenticated user:', authData.user?.id)
+
+  if (authError || authData.user?.id !== session.user.id) {
+    setBusinessError('Authentication mismatch. Please sign in again.')
+    setBusinessLoading(false)
+    return
+  }
 
   const { data, error } = await supabase
     .from('businesses')
@@ -251,19 +312,30 @@ function App() {
       business_name: businessName,
       business_type: businessType,
       currency: 'ZAR',
-      created_by: session?.user.id,
+      created_by: session.user.id,
     })
     .select()
     .single()
 
   setBusinessLoading(false)
 
-  if (error) {
-    setBusinessError(error.message)
-    return
-  }
+if (error) {
+  console.error('BUSINESS INSERT ERROR:', {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  })
+
+  setBusinessError(error.message)
+  return
+}
+
   setBusiness(data)
-  }
+  setBusinessName('')
+  setBusinessError('')
+}
+
 
   if (loading) {
     return <div className="p-10 text-center">Loading KasiCash AI...</div>
@@ -355,6 +427,130 @@ function App() {
   }
   return (
     <div className="min-h-screen bg-[#f7f8fc] text-slate-800">
+
+    {showTransactionForm && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">
+                Add transaction
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Record income or an expense for your business.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowTransactionForm(false)}
+              className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100"
+            >
+              ✕
+            </button>
+          </div>
+
+          <form onSubmit={handleAddTransaction} className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Transaction type
+              </label>
+              <select
+                value={transactionType}
+                onChange={(e) =>
+                  setTransactionType(e.target.value as 'income' | 'expense')
+                }
+                className="w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-emerald-500"
+              >
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Description
+              </label>
+              <input
+                type="text"
+                value={transactionDescription}
+                onChange={(e) => setTransactionDescription(e.target.value)}
+                placeholder="e.g. Customer payment"
+                required
+                className="w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Category
+              </label>
+              <input
+                type="text"
+                value={transactionCategory}
+                onChange={(e) => setTransactionCategory(e.target.value)}
+                placeholder="e.g. Sales, Rent, Transport"
+                required
+                className="w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Amount (R)
+              </label>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={transactionAmount}
+                onChange={(e) => setTransactionAmount(e.target.value)}
+                placeholder="e.g. 500"
+                required
+                className="w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                Transaction date
+              </label>
+              <input
+                type="date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            {transactionError && (
+              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                {transactionError}
+              </p>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowTransactionForm(false)}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={transactionLoading}
+                className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {transactionLoading ? 'Saving...' : 'Save transaction'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )}
+
       <div className="flex min-h-screen">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-5 py-7 lg:flex">
           <div className="mb-10 flex items-center gap-3">
@@ -432,11 +628,19 @@ function App() {
                 <Bell size={19} />
                 <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500" />
               </button>
-              <button className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">
-                <Plus size={17} />
-                <span className="hidden sm:inline">New transaction</span>
-                <span className="sm:hidden">Add</span>
-              </button>
+              
+<button
+  onClick={() => {
+    setTransactionError('')
+    setShowTransactionForm(true)
+  }}
+  className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+>
+  <Plus size={17} />
+  <span className="hidden sm:inline">New transaction</span>
+  <span className="sm:hidden">Add</span>
+</button>
+
               <button
   onClick={handleLogout}
   className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
@@ -618,25 +822,38 @@ function App() {
                         <th className="pb-3 font-medium">Type</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {transactions.map((transaction) => (
-                        <tr key={transaction.name} className="border-b border-slate-50">
-                          <td className="py-4">
-                            <p className="font-semibold text-slate-800">{transaction.name}</p>
-                            <p className="mt-1 text-xs text-slate-400">{transaction.category}</p>
-                          </td>
-                          <td className="py-4 text-xs text-slate-500">{transaction.date}</td>
-                          <td className={`py-4 font-semibold ${transaction.type === 'income' ? 'text-emerald-600' : 'text-slate-700'}`}>
-                            {transaction.type === 'income' ? '+' : '-'}{money(transaction.amount)}
-                          </td>
-                          <td className="py-4">
-                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${transaction.type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`}>
-                              {transaction.type === 'income' ? 'Income' : 'Expense'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
+<tbody>
+  {transactions.map((transaction) => (
+    <tr key={transaction.id} className="border-b border-slate-50">
+      <td className="py-4">
+        <p className="font-semibold text-slate-800">{transaction.description}</p>
+        <p className="mt-1 text-xs text-slate-400">{transaction.category}</p>
+      </td>
+
+      <td className="py-4 text-xs text-slate-500">
+        {new Date(transaction.transaction_date).toLocaleDateString('en-ZA')}
+      </td>
+
+      <td className={`py-4 font-semibold ${transaction.transaction_type === 'income' ? 'text-emerald-600' : 'text-slate-700'}`}>
+        {transaction.transaction_type === 'income' ? '+' : '-'}{money(transaction.amount)}
+      </td>
+
+      <td className="py-4">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${transaction.transaction_type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`}>
+          {transaction.transaction_type === 'income' ? 'Income' : 'Expense'}
+        </span>
+      </td>
+    </tr>
+  ))}
+
+  {transactions.length === 0 && (
+    <tr>
+      <td colSpan={4} className="py-8 text-center text-sm text-slate-400">
+        No transactions yet.
+      </td>
+    </tr>
+  )}
+</tbody>
                   </table>
                 </div>
               </div>
