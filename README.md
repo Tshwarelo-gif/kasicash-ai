@@ -1,94 +1,76 @@
-KasiCash AI
+# KasiCash AI
 
-Know your numbers. Grow your business.
+### Know your numbers. Grow your business.
 
-KasiCash AI is a financial management web application concept designed to help small businesses and entrepreneurs manage their finances more effectively.
+KasiCash AI is a financial management web application designed to help South African small businesses and entrepreneurs monitor their finances, manage business information and gain insights into their financial performance.
 
-1. The Problem
+The project aims to make financial management more accessible through a simple, intuitive and scalable platform, with AI-powered financial insights planned for future development.
 
-Many small businesses struggle to keep accurate financial records, monitor income and expenses, track unpaid invoices and understand their financial performance.
+## 1. The Problem
 
-Limited access to simple and affordable financial management tools can make it difficult for business owners to make informed decisions.
+Many small businesses struggle to maintain accurate financial records, monitor income and expenses, track unpaid invoices and understand their financial performance.
 
-2. The Solution
+Limited access to simple and affordable financial management tools can make it difficult for business owners to make informed financial decisions.
+
+## 2. The Solution
 
 KasiCash AI aims to provide a central platform where small business owners can manage financial information, monitor business performance and, in future iterations, receive AI-powered financial insights.
 
-The project focuses on making financial management more accessible and understandable for small businesses.
+The platform is designed with accessibility, usability and the needs of South African small businesses in mind.
 
-3. Current Features
+## 3. Current Features
 
 The current MVP includes:
 
-User registration and login.
+- User registration and login.
+- Supabase authentication and session management.
+- Business registration interface.
+- Business dashboard interface.
+- Financial summary cards.
+- Income and expense presentation.
+- Invoice overview interface.
+- Financial chart visualisation.
+- Illustrative AI financial insight card.
+- User logout functionality.
+- Financial profit calculation utility.
+- Automated financial calculation tests.
 
-Supabase authentication and session management.
+**Development status:** Some dashboard figures, transactions, invoices and AI insights still use demonstration data. Complete live financial workflows and database persistence are still being developed.
 
-Business registration form.
+## 4. Technology Stack
 
-Business dashboard interface.
+| Technology | Purpose |
+|---|---|
+| React | Frontend user interface |
+| TypeScript | Type safety and application development |
+| Vite | Development server and production build |
+| Tailwind CSS | Styling and responsive layouts |
+| Supabase | Authentication and PostgreSQL database |
+| Recharts | Financial data visualisation |
+| Lucide React | Interface icons |
+| Vitest | Automated testing |
+| React Testing Library | Component testing tools |
+| Git and GitHub | Version control |
+| GitHub Actions | Continuous integration (CI) |
 
-Financial summary cards.
+## 5. Project Structure
 
-Income and expense presentation.
-
-Invoice overview interface.
-
-Financial chart visualisation.
-
-Illustrative AI financial insight card.
-
-User logout functionality.
-
-Implementation note: Some dashboard figures, transactions, invoices and insights currently use demonstration data. They are not yet connected to complete live financial workflows.
-
-4. Technology Stack
-
-Technology
-
-Purpose
-
-React
-
-Frontend user interface
-
-TypeScript
-
-Application development and type checking
-
-Vite
-
-Development server and production build
-
-Tailwind CSS
-
-Styling and responsive layouts
-
-Supabase
-
-Authentication and PostgreSQL database
-
-Recharts
-
-Financial data visualisation
-
-Lucide React
-
-Interface icons
-
-Git and GitHub
-
-Version control and source code management
-
-5. Project Structure
-
+```text
 kasicash-ai/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── docs/
 │   ├── designs/
 │   └── PRD.md
 ├── src/
 │   ├── lib/
 │   │   └── supabase.ts
+│   ├── test/
+│   │   └── setup.ts
+│   ├── utils/
+│   │   ├── finance.ts
+│   │   └── finance.test.ts
 │   ├── App.tsx
 │   └── index.css
 ├── BUSINESS.md
@@ -96,119 +78,172 @@ kasicash-ai/
 ├── README.md
 ├── package.json
 └── vite.config.ts
+```
 
-6. Getting Started
+## 6. Getting Started
 
-Prerequisites
+### Prerequisites
 
-Node.js
+- Node.js 24 or compatible supported version
+- npm
+- Git
+- A Supabase project
 
-npm
+### Clone the repository
 
-Git
-
-A Supabase project
-
-Clone the repository
-
+```bash
 git clone https://github.com/Tshwarelo-gif/kasicash-ai.git
 cd kasicash-ai
+```
 
-Install dependencies
+### Install dependencies
 
+```bash
 npm install
+```
 
-Configure environment variables
+### Configure environment variables
 
-Create a .env.local file in the project root:
+Create a `.env.local` file in the project root.
 
+Add your Supabase project credentials:
+
+```env
 VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_publishable_key
+VITE_SUPABASE_ANON_KEY=your_supabase_publishable_or_anon_key
+```
 
-Use your own Supabase project URL and publishable key. Never expose a Supabase service-role or secret key in frontend code.
+Use the public client key expected by your Supabase project configuration.
 
-Start the development server
+**Security:** Never expose your Supabase service-role key or secret key in frontend code or commit private credentials to GitHub.
 
+### Start the development server
+
+```bash
 npm run dev
+```
 
 Open the local URL displayed in your terminal, usually:
 
+```text
 http://localhost:5173
+```
 
-Build for production
+## 7. Available Commands
 
-npm run build
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Run TypeScript checks and build the application |
+| `npm run lint` | Run ESLint |
+| `npm run test -- --run` | Execute automated tests |
+| `npm run preview` | Preview the production build |
 
-7. Database and Backend
+## 8. Automated Testing and Continuous Integration
 
-The application uses Supabase for authentication and PostgreSQL data storage.
+KasiCash AI uses Vitest for automated testing.
 
-The project database includes tables for:
+The current test suite includes financial calculation tests covering:
 
-User profiles
+- Correct profit calculations.
+- Break-even situations.
+- Negative profit when expenses exceed income.
 
-Businesses
+Run the tests locally:
 
-Business members
+```bash
+npm run test -- --run
+```
 
-Transactions
+### GitHub Actions
 
-Invoices
+The project includes a GitHub Actions workflow located at:
 
-Invoice items
+```text
+.github/workflows/ci.yml
+```
 
-AI insights
+The workflow automatically runs when code is pushed to the `main` branch or a pull request targets `main`.
 
-Subscriptions
+Automated checks include:
 
-Row Level Security is enabled on the configured database tables. The policies still require a full security review before production use.
+1. Repository checkout.
+2. Node.js setup.
+3. Dependency installation.
+4. ESLint checks.
+5. Automated tests.
+6. Production build.
 
-A fresh installation also requires the corresponding Supabase database schema and authentication configuration.
+The initial GitHub Actions workflow completed successfully.
 
-8. Development Status
+## 9. Database and Backend
 
-Implemented
+KasiCash AI uses Supabase for authentication and PostgreSQL database storage.
 
-React and TypeScript application setup.
+The configured database includes tables for:
 
-Supabase client configuration.
+- User profiles.
+- Businesses.
+- Business members.
+- Transactions.
+- Invoices.
+- Invoice items.
+- AI insights.
+- Subscriptions.
 
-User registration and login.
+Row Level Security (RLS) is enabled on the configured database tables.
 
-Authentication session handling.
+**Backend development status:** Business registration and complete financial data persistence still require further verification and development. Database policies and access permissions must be fully tested before production use.
 
-Logout.
+A fresh installation requires the corresponding Supabase database schema, RLS policies and authentication configuration.
 
-Business registration interface and database insert logic.
+## 10. Development Roadmap
 
-Dashboard interface and chart visualisation.
+### Implemented
 
-Production build.
+- React and TypeScript application setup.
+- Supabase client configuration.
+- User registration and login.
+- Authentication session handling.
+- Logout functionality.
+- Business registration interface.
+- Dashboard interface and chart visualisation.
+- Financial calculation utility.
+- Automated financial calculation tests.
+- ESLint configuration.
+- Production build configuration.
+- GitHub Actions CI workflow.
 
-Planned / In Progress
+### In Progress
 
-Loading and displaying the existing business after login.
+- Complete business registration and database persistence.
+- Loading and displaying existing business information.
+- Persisting and retrieving actual financial transactions.
+- Transaction creation, editing and deletion.
+- Complete invoice management.
+- Live financial calculations from database records.
+- Full database security and access-policy review.
+- Expanded application-level automated tests.
 
-Persisting and retrieving actual financial transactions.
+### Future Development
 
-Transaction creation, editing and deletion.
+- AI-powered financial insights.
+- Advanced financial reporting.
+- Cash-flow analysis.
+- Improved invoice management.
+- Business performance monitoring.
+- Additional user roles and permissions.
 
-Complete invoice management.
+## 11. Deployment
 
-Live financial calculations from database records.
+The application is deployed through Vercel.
 
-AI-generated financial insights using actual business data.
+**Live application:** https://kasicash-ai.vercel.app/
 
-Automated application testing.
+**GitHub repository:** https://github.com/Tshwarelo-gif/kasicash-ai
 
-Full database security and access-policy review.
+## 12. Project Vision
 
-9. Future Development
+KasiCash AI aims to empower South African small businesses with accessible financial management tools that make it easier to understand their numbers, manage their finances and make informed business decisions.
 
-Future versions aim to introduce more advanced financial reporting, AI-assisted financial analysis, improved invoice management, business performance monitoring and additional user roles.
-
-10. Repository
-
-GitHub: https://github.com/Tshwarelo-gif/kasicash-ai
-
-KasiCash AI — Know your numbers. Grow your business.
+**KasiCash AI — Know your numbers. Grow your business.**
