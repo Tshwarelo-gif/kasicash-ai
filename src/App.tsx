@@ -654,20 +654,41 @@ if (error) {
     Loading your business...
   </div>
 )}
+
 {!businessFetchLoading && !business && (
-  <div className="mx-auto max-w-xl p-6">
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="mb-2 text-2xl font-bold text-gray-900">
+  <div className="mx-auto max-w-2xl px-5 py-12 sm:px-8 sm:py-16">
+    <div className="mb-8 text-center">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+        <Wallet size={28} />
+      </div>
+
+      <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-emerald-700">
+        Welcome to KasiCash AI
+      </p>
+
+      <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
         Set up your business
       </h2>
 
-      <p className="mb-6 text-sm text-gray-500">
-        Enter your business details to get started with KasiCash AI.
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500 sm:text-base">
+        Let's get your workspace ready. Add your business details to start
+        managing your finances and understanding your numbers.
       </p>
+    </div>
 
-      <form onSubmit={handleCreateBusiness} className="space-y-4">
+    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-9">
+      <div className="mb-7">
+        <h3 className="text-lg font-bold text-slate-900">
+          Business information
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          You can update your business details later.
+        </p>
+      </div>
+
+      <form onSubmit={handleCreateBusiness} className="space-y-6">
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
             Business name
           </label>
 
@@ -677,19 +698,23 @@ if (error) {
             onChange={(e) => setBusinessName(e.target.value)}
             placeholder="e.g. Tshwarelo's Fashion"
             required
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
           />
+
+          <p className="mt-2 text-xs text-slate-400">
+            Enter the name your customers know your business by.
+          </p>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
             Business type
           </label>
 
           <select
             value={businessType}
             onChange={(e) => setBusinessType(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
           >
             <option value="Retail">Retail</option>
             <option value="Salon & Beauty">Salon & Beauty</option>
@@ -701,20 +726,27 @@ if (error) {
         </div>
 
         {businessError && (
-          <p className="text-sm text-red-600">{businessError}</p>
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {businessError}
+          </div>
         )}
 
         <button
           type="submit"
           disabled={businessLoading}
-          className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {businessLoading ? 'Creating business...' : 'Create business'}
+          {businessLoading ? 'Creating business...' : 'Create my business'}
         </button>
       </form>
     </div>
+
+    <p className="mt-6 text-center text-xs text-slate-400">
+      Your business workspace is private to your account.
+    </p>
   </div>
 )}
+
         {business && (
           <div className="mx-auto max-w-[1500px] space-y-7 p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
